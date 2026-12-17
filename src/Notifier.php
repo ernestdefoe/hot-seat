@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\HotSeat;
 
+use ErnestDefoe\HotSeat\Access\Rules;
 use ErnestDefoe\HotSeat\Job\SendNotice;
+use Flarum\Group\Group;
+use Flarum\Group\Permission;
 use Flarum\User\User;
 use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
-use ErnestDefoe\HotSeat\Access\Rules;
-use Flarum\Group\Group;
-use Flarum\Group\Permission;
 
 /** Puts notices on the queue. The guest of honor gets few on purpose: invited, live, closed, wall ask. */
 class Notifier
