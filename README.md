@@ -4,6 +4,8 @@
 
 Opt-in roast events for [Flarum 2](https://flarum.org): one member in the Hot Seat, a small panel roasting them, the crowd heckling, and the guest of honor getting the last word. Consent, tap out and moderation are built in, not bolted on.
 
+![The Grill](https://raw.githubusercontent.com/ernestdefoe/hot-seat/main/screenshots/grill.png)
+
 ## What it does
 
 - **The Grill** (`/hot-seat`, linked in the sidebar): every Hot Seat on stage, sorted Live now, Hottest, Newest or Closing soon. Each guest of honor sits in a ring that fills as the time runs, with the panel and a heat bar.
