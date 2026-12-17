@@ -73,7 +73,7 @@ export default class RemarkItem extends Component<Attrs> {
           className={`Button HotSeatBurn${remark.burned() ? ' is-on' : ''}`}
           icon="fas fa-fire"
           aria-pressed={remark.burned()}
-          disabled={!me || mine || !seat.onStage() || this.busy}
+          disabled={!me || mine || !viewer?.canBurn || this.busy}
           onclick={() => this.run('burn', { on: !remark.burned() })}
         >
           {app.translator.trans('ernestdefoe-hot-seat.forum.remark.burn', { count: remark.burnCount() })}

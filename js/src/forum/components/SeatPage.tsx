@@ -239,7 +239,13 @@ export default class SeatPage extends Page {
               role="radio"
               aria-checked={choice === value}
               className={choice === value ? 'is-on' : ''}
-              onclick={() => act('hot-seats', seat.id()!, 'wall', { choice: value }).then(() => this.refresh())}
+              onclick={() =>
+                act('hot-seats', seat.id()!, 'wall', { choice: value })
+                  .then(() => this.refresh())
+                  .catch(() => {
+                    // app.request already showed the error alert.
+                  })
+              }
             >
               {value === 'yes'
                 ? app.translator.trans('ernestdefoe-hot-seat.forum.wall_choice.yes')

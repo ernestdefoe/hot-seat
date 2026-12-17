@@ -11,7 +11,6 @@ use ErnestDefoe\HotSeat\Access\Rules;
 use Flarum\User\Exception\PermissionDeniedException;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Expression;
 
 /**
  * Acting on one remark: approve or send back a held one (host or staff), hide (the guest of honor, host or
@@ -34,9 +33,13 @@ class Moderation
         if (! $this->gate->runs($actor, $seat) || $remark->status !== Remark::HELD || $seat->status->over()) {
             throw new PermissionDeniedException();
         }
+        // Conditional on HELD: two moderators at once, or an edit in between, can't both win.
+        $changed = Remark::query()->whereKey($remark->id)->where('status', Remark::HELD)
+            ->update(['status' => $approve ? Remark::VISIBLE : Remark::REJECTED, 'approved_at' => $approve ? Carbon::now() : null]);
+        if ($changed !== 1) {
+            throw new PermissionDeniedException();
+        }
         $remark->status = $approve ? Remark::VISIBLE : Remark::REJECTED;
-        $remark->approved_at = $approve ? Carbon::now() : null;
-        $remark->save();
         LogEntry::write($seat, $actor, $approve ? 'approved' : 'sent_back', $remark);
         if ($remark->user_id !== null) {
             $this->notifier->send($seat, $approve ? 'approved' : 'sent_back', [$remark->user_id], $actor, $remark);
@@ -100,8 +103,9 @@ class Moderation
     public function burn(User $actor, Remark $remark, bool $on): Remark
     {
         $seat = $remark->seat;
+        // Same trust bar as heckles: new or recently suspended accounts can't move heat or the awards.
         if ($actor->isGuest() || $remark->user_id === $actor->id || $remark->status !== Remark::VISIBLE
-            || ! in_array($seat->status, [Status::Live, Status::LastWord], true)) {
+            || ! in_array($seat->status, [Status::Live, Status::LastWord], true) || $this->eligibility->refusal($actor, 'heckle') !== null) {
             throw $this->refuse->because('ernestdefoe-hot-seat.api.cannot_burn');
         }
         $changed = $on
@@ -117,9 +121,15 @@ class Moderation
 
     private function bump(Remark $remark, int $by): void
     {
-        // A CASE, not a bare subtraction: never below zero. Plain column names, no table: no prefix to add.
-        Remark::query()->whereKey($remark->id)->update(['burn_count' => new Expression($by > 0 ? 'burn_count + 1' : 'CASE WHEN burn_count > 0 THEN burn_count - 1 ELSE 0 END')]);
-        Seat::query()->whereKey($remark->event_id)->update(['heat' => new Expression($by > 0 ? 'heat + 1' : 'CASE WHEN heat > 0 THEN heat - 1 ELSE 0 END')]);
+        if ($by > 0) {
+            Remark::query()->whereKey($remark->id)->increment('burn_count');
+            Seat::query()->whereKey($remark->event_id)->increment('heat');
+
+            return;
+        }
+        // Only above zero: never below.
+        Remark::query()->whereKey($remark->id)->where('burn_count', '>', 0)->decrement('burn_count');
+        Seat::query()->whereKey($remark->event_id)->where('heat', '>', 0)->decrement('heat');
     }
 
     /**

@@ -40,6 +40,7 @@ class Viewer
             'heckleWait' => ! $actor->isGuest() && $seat->status === Status::Live ? $this->writer->heckleWait($actor, $seat) : 0,
             'canLastWord' => $seat->isGuest($actor) && $this->gate->open($seat, Status::LastWord),
             'canReport' => $this->eligibility->refusal($actor, 'heckle') === null,
+            'canBurn' => in_array($seat->status, [Status::Live, Status::LastWord], true) && $this->eligibility->refusal($actor, 'heckle') === null,
             'wallChoice' => $seat->isGuest($actor) || $runs ? $seat->wall_choice : null,
         ];
     }
@@ -57,8 +58,6 @@ class Viewer
 
     private function canSet(User $actor, Seat $seat): bool
     {
-        return $this->gate->open($seat, Status::Live)
-            && ! Remark::query()->where('event_id', $seat->id)->where('user_id', $actor->id)->where('kind', Remark::SET)
-                ->whereIn('status', [Remark::HELD, Remark::VISIBLE, Remark::HIDDEN])->exists();
+        return $this->gate->open($seat, Status::Live) && ! $this->writer->hasSet($actor, $seat);
     }
 }

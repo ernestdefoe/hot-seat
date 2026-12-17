@@ -25,9 +25,10 @@ class ForumFields
                 ->get(fn (object $forum, Context $c): bool => $this->canView($c->getActor())),
             Schema\Boolean::make('hotSeatCanHost')
                 ->get(fn (object $forum, Context $c): bool => ! $this->rules->killed() && $c->getActor()->hasPermission('ernestdefoe-hot-seat.host')),
-            // Only for members who can see Hot Seats at all.
+            // Every signed-in member: an invitation can reach someone without the view permission, or while the
+            // forum is paused. Nothing in it is private.
             Schema\Arr::make('hotSeatRules')
-                ->visible(fn (object $forum, Context $c): bool => $this->canView($c->getActor()))
+                ->visible(fn (object $forum, Context $c): bool => ! $c->getActor()->isGuest())
                 ->get(fn (): array => [
                     'text' => $this->text(),
                     'heckleMax' => Rules::HECKLE_MAX,

@@ -28,6 +28,8 @@ class SafeguardsTest extends HotSeatTestCase
         // The same host can't ask again for 30 days, and the refusal never says why.
         $again = $this->startRequest(3, [4, 5], 2);
         $this->assertSame(422, $again->getStatusCode());
+        // A refused start frees its lock at once: the next valid start isn't told "busy".
+        $this->assertSame(201, $this->startRequest(10, [4, 5], 2)->getStatusCode());
         // (Tests load no extension locales: the key stands in for the sentence.)
         $this->assertStringContainsString('ernestdefoe-hot-seat.api.unavailable', (string) $again->getBody());
     }
@@ -47,12 +49,19 @@ class SafeguardsTest extends HotSeatTestCase
         $names = array_column($this->json($this->get(2, '/api/hot-seats/candidates?filter[q]=pr'))['users'], 'username');
         $this->assertNotContains('private', $names);
         $this->assertContains('mia', array_column($this->json($this->get(2, '/api/hot-seats/candidates?filter[q]=mi'))['users'], 'username'));
+        // Case doesn't matter on any database (PostgreSQL's LIKE is case-sensitive; this uses ILIKE there).
+        $this->assertContains('mia', array_column($this->json($this->get(2, '/api/hot-seats/candidates?filter[q]=MI'))['users'], 'username'));
+        // A typed wildcard is dropped, never matched.
+        $this->assertSame([], $this->json($this->get(2, '/api/hot-seats/candidates?filter[q]=%25%25'))['users']);
 
         // And a new member can't heckle or report.
         $id = $this->live();
         $this->assertSame(422, $this->remark(8, $id, 'heckle', 'Hi')->getStatusCode());
         $heckle = $this->json($this->remark(7, $id, 'heckle', 'Fine one'));
         $this->assertSame(422, $this->post(8, "/api/hot-seat-remarks/{$heckle['data']['id']}/report")->getStatusCode());
+        // Nor move heat or the awards with Burns.
+        $this->assertSame(422, $this->post(8, "/api/hot-seat-remarks/{$heckle['data']['id']}/burn", ['on' => true])->getStatusCode());
+        $this->assertSame(0, $this->seat($id)->heat);
     }
 
     #[Test]
@@ -121,6 +130,10 @@ class SafeguardsTest extends HotSeatTestCase
         $this->assertSame(404, $this->post(5, "/api/hot-seat-remarks/{$set['data']['id']}/review", ['approve' => true])->getStatusCode());
         $this->assertSame([], $this->contents(5, $id));
         $this->assertSame(200, $this->post(1, "/api/hot-seat-remarks/{$set['data']['id']}/review", ['approve' => true])->getStatusCode());
+        // Once approved, it can't be approved again or edited into something the host never saw.
+        $this->assertSame(403, $this->post(2, "/api/hot-seat-remarks/{$set['data']['id']}/review", ['approve' => false])->getStatusCode());
+        $this->assertSame(403, $this->post(4, "/api/hot-seat-remarks/{$set['data']['id']}/edit", ['content' => 'Swapped'])->getStatusCode());
+        $this->assertSame(['Set one'], $this->contents(10, $id));
     }
 
     #[Test]

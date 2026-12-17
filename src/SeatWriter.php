@@ -44,15 +44,13 @@ class SeatWriter
             throw new PermissionDeniedException();
         }
         $this->locks->hold('start');
-        if ($this->cooldowns->hostBusy($host->id)) {
-            throw $this->refuse->because('ernestdefoe-hot-seat.api.host_busy');
+        try {
+            [$panel, $starts] = $this->check($host, $seat, $panelIds);
+        } catch (\Throwable $e) {
+            // A refusal frees the lock at once: the next host gets the real answer, not "busy".
+            $this->locks->release('start');
+            throw $e;
         }
-        if ($this->cooldowns->forumFull()) {
-            throw $this->refuse->because('ernestdefoe-hot-seat.api.forum_full');
-        }
-        $guest = $this->guest($host, $seat->guest);
-        $panel = $this->panel($host, $guest, $panelIds);
-        $starts = $this->timing($seat->starts_at, $seat->length_hours);
 
         $seat->host_user_id = $host->id;
         $seat->status = Status::Invited;
@@ -75,6 +73,20 @@ class SeatWriter
         $this->locks->release('start');
         LogEntry::write($seat, $host, 'created');
         $this->notifier->send($seat, 'seat', [$seat->guest_user_id], $host);
+    }
+
+    /** @return array{0: list<User>, 1: Carbon} */
+    private function check(User $host, Seat $seat, mixed $panelIds): array
+    {
+        if ($this->cooldowns->hostBusy($host->id)) {
+            throw $this->refuse->because('ernestdefoe-hot-seat.api.host_busy');
+        }
+        if ($this->cooldowns->forumFull()) {
+            throw $this->refuse->because('ernestdefoe-hot-seat.api.forum_full');
+        }
+        $guest = $this->guest($host, $seat->guest);
+
+        return [$this->panel($host, $guest, $panelIds), $this->timing($seat->starts_at, $seat->length_hours)];
     }
 
     private function guest(User $host, ?User $guest): User
@@ -210,8 +222,11 @@ class SeatWriter
             throw $this->refuse->because('ernestdefoe-hot-seat.api.not_eligible');
         }
         // Conditional on the row's state, so a double click can't answer twice.
-        Panelist::query()->whereKey($row->id)->where('state', Panelist::INVITED)
+        $changed = Panelist::query()->whereKey($row->id)->where('state', Panelist::INVITED)
             ->update(['state' => $accept ? Panelist::ACCEPTED : Panelist::DECLINED, 'responded_at' => Carbon::now()]);
+        if ($changed !== 1) {
+            throw new PermissionDeniedException();
+        }
         LogEntry::write($seat, $actor, $accept ? 'panel_yes' : 'panel_no');
 
         return $seat;

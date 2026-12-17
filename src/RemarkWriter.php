@@ -40,14 +40,20 @@ class RemarkWriter
         $seat->loadMissing('panelists');
         // Held until after(): one set each, the heckle cool-down and the last-word cap can't be raced.
         $this->locks->hold("post.$seat->id.$actor->id");
-        $kind = $remark->kind;
-        $remark->content = $this->clean($remark->content ?? null, $kind === Remark::HECKLE ? Rules::HECKLE_MAX : Rules::SET_MAX);
-        $remark->status = match ($kind) {
-            Remark::SET => $this->checkSet($actor, $seat),
-            Remark::HECKLE => $this->checkHeckle($actor, $seat, $remark->content),
-            Remark::LAST_WORD => $this->checkLastWord($actor, $seat),
-            default => throw $this->refuse->because('ernestdefoe-hot-seat.api.closed'),
-        };
+        try {
+            $kind = $remark->kind;
+            $remark->content = $this->clean($remark->content ?? null, $kind === Remark::HECKLE ? Rules::HECKLE_MAX : Rules::SET_MAX);
+            $remark->status = match ($kind) {
+                Remark::SET => $this->checkSet($actor, $seat),
+                Remark::HECKLE => $this->checkHeckle($actor, $seat, $remark->content),
+                Remark::LAST_WORD => $this->checkLastWord($actor, $seat),
+                default => throw $this->refuse->because('ernestdefoe-hot-seat.api.closed'),
+            };
+        } catch (\Throwable $e) {
+            // A refusal frees the lock at once, so a retry gets the real reason, not "busy".
+            $this->locks->release("post.$seat->id.$actor->id");
+            throw $e;
+        }
         $remark->user_id = $actor->id;
         $remark->created_at = Carbon::now();
     }
@@ -81,9 +87,7 @@ class RemarkWriter
         if (! $this->gate->open($seat, Status::Live) || ! $this->gate->acceptedPanelist($actor, $seat)) {
             throw $this->refuse->because('ernestdefoe-hot-seat.api.closed');
         }
-        $already = Remark::query()->where('event_id', $seat->id)->where('user_id', $actor->id)->where('kind', Remark::SET)
-            ->whereIn('status', [Remark::HELD, Remark::VISIBLE, Remark::HIDDEN])->exists();
-        if ($already) {
+        if ($this->hasSet($actor, $seat)) {
             throw $this->refuse->because('ernestdefoe-hot-seat.api.one_set');
         }
 
@@ -110,6 +114,13 @@ class RemarkWriter
         }
 
         return Remark::VISIBLE;
+    }
+
+    /** The actor has a set in this Hot Seat that wasn't sent back: one each. */
+    public function hasSet(User $actor, Seat $seat): bool
+    {
+        return Remark::query()->where('event_id', $seat->id)->where('user_id', $actor->id)->where('kind', Remark::SET)
+            ->whereIn('status', [Remark::HELD, Remark::VISIBLE, Remark::HIDDEN])->exists();
     }
 
     /** Seconds until the actor may heckle again in this Hot Seat; 0 when they may now. */
@@ -139,9 +150,12 @@ class RemarkWriter
         if ($remark->user_id !== $actor->id || $remark->kind !== Remark::SET || $remark->status !== Remark::HELD || $remark->edited_at !== null) {
             throw new PermissionDeniedException();
         }
-        $remark->content = $this->clean($content, Rules::SET_MAX);
-        $remark->edited_at = Carbon::now();
-        $remark->save();
+        // Conditional: if the host approved it a moment ago, the text they saw is the text that goes public.
+        $changed = Remark::query()->whereKey($remark->id)->where('status', Remark::HELD)->whereNull('edited_at')
+            ->update(['content' => $this->clean($content, Rules::SET_MAX), 'edited_at' => Carbon::now()]);
+        if ($changed !== 1) {
+            throw new PermissionDeniedException();
+        }
 
         return $remark;
     }

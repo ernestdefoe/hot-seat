@@ -11,7 +11,7 @@ import type Seat from '../models/Seat';
 type Tab = 'live' | 'hottest' | 'newest' | 'closing' | 'wall' | 'mine';
 
 const QUERIES: Record<Tab, { filter?: Record<string, string>; sort?: string }> = {
-  live: { filter: { tab: 'stage' }, sort: 'liveEndsAt' },
+  live: { filter: { tab: 'stage' }, sort: '-startsAt' },
   hottest: { filter: { tab: 'stage' }, sort: '-heat' },
   newest: { sort: '-startsAt' },
   closing: { filter: { tab: 'stage' }, sort: 'liveEndsAt' },

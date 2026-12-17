@@ -23,13 +23,14 @@ class Candidates
     /** @return list<array{id: int, username: string, displayName: string, avatarUrl: string|null}> */
     public function find(User $host, string $q, string $role, ?int $guestId): array
     {
-        $q = trim($q);
+        $role = $role === 'panel' ? 'panel' : 'seat';
+        // A case-insensitive prefix match on every database (ILIKE on PostgreSQL), no leading wildcard. Only username
+        // characters are kept, so the typed text can't add a wildcard of its own.
+        $q = (string) preg_replace('/[^A-Za-z0-9_-]/', '', $q);
         if (mb_strlen($q) < 2) {
             return [];
         }
-        $role = $role === 'panel' ? 'panel' : 'seat';
-        // A prefix match, so the username index serves it.
-        $query = User::query()->with('groups')->where('username', 'like', addcslashes($q, '%_\\').'%')
+        $query = User::query()->with('groups')->whereLike('username', $q.'%', false)
             ->whereNotIn('id', $guestId !== null ? [$host->id, $guestId] : [$host->id])->orderBy('username')->limit(25);
         $this->eligibility->prefilter($query);
         $users = $query->get();

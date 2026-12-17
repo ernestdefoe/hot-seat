@@ -16,6 +16,7 @@ export interface SeatViewer {
   heckleWait: number;
   canLastWord: boolean;
   canReport: boolean;
+  canBurn: boolean;
   wallChoice: 'yes' | 'ask' | 'no' | null;
 }
 
