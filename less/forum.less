@@ -58,7 +58,12 @@
   overflow-x: auto;
   margin: 16px 0;
   padding-bottom: 2px;
-  scrollbar-width: thin;
+  // The cut-off last chip already says it scrolls; Android would draw a permanent bar.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .HotSeatChip {

@@ -13,7 +13,12 @@ app.initializers.add('ernestdefoe-hot-seat', () => {
     if (!app.forum.attribute<boolean>('hotSeatCanView')) return;
     items.add(
       'hot-seat',
-      <LinkButton href={app.route('hot-seat.grill')} icon="fas fa-fire">
+      // Active on a Hot Seat's own page too, so the phone header names the section.
+      <LinkButton
+        href={app.route('hot-seat.grill')}
+        icon="fas fa-fire"
+        active={['hot-seat.grill', 'hot-seat.seat'].includes(app.current.get('routeName'))}
+      >
         {app.translator.trans('ernestdefoe-hot-seat.forum.nav.grill')}
       </LinkButton>,
       84

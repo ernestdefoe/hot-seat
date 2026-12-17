@@ -36,7 +36,8 @@ export default class SeatPage extends Page {
   load(): void {
     const id = m.route.param('id');
     app.store
-      .find<Seat>('hot-seats', id)
+      // A Hot Seat the visitor can't see is a 404: the page says so in its own words, without core's red alert.
+      .find<Seat>('hot-seats', id, {}, { errorHandler: (error: unknown) => Promise.reject(error) })
       .then((seat) => {
         this.seat = seat;
         app.setTitle(app.translator.trans('ernestdefoe-hot-seat.forum.seat.title', { name: (seat.guest() || null)?.displayName() }, true));
