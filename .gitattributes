@@ -1,0 +1,7 @@
+/.forgejo export-ignore
+/tests export-ignore
+/js/src export-ignore
+/js/node_modules export-ignore
+/phpstan.neon export-ignore
+/CLAUDE.md export-ignore
+/screens.json export-ignore

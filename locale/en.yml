@@ -1,0 +1,23 @@
+ernestdefoe-hot-seat:
+  admin:
+    permissions:
+      create: Add items
+    settings:
+      title_max_length: Longest item title
+      title_max_length_help: The most characters a member can use in an item's title (up to 200).
+
+  forum:
+    items:
+      title: Items
+      empty: No items yet.
+      add_placeholder: Add an item
+      add_button: Add
+      delete_button: Delete
+      delete_confirmation: Delete this item? This can't be undone.
+      load_more: Load more
+      by: "by {name}"
+    nav:
+      items: Items
+    notifications:
+      item_created: "{name} added an item"
+      item_created_preference: Someone adds an item

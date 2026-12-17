@@ -1,0 +1,57 @@
+// Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
+// carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
+.ItemsPage {
+  color: var(--text-color);
+
+  &-heading {
+    color: var(--heading-color, var(--text-color));
+    margin: 0 0 16px;
+  }
+
+  &-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+
+    .FormControl {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &-empty {
+    color: var(--muted-color);
+  }
+
+  &-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  &-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--control-bg);
+  }
+
+  &-title {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-color);
+    font-weight: bold;
+  }
+
+  &-meta {
+    color: var(--muted-color);
+    font-size: 13px;
+  }
+
+  html:not(#x-hi) &-delete {
+    color: var(--muted-color);
+  }
+}
