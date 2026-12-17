@@ -1,1 +1,1 @@
-{"screens":[{"name":"items","path":"/items","user":"guest"},{"name":"admin","path":"/admin#/extension/ernestdefoe-hot-seat","user":"admin"}]}
+{"screens":[{"name":"grill","path":"/hot-seat","user":"member"},{"name":"wall","path":"/hot-seat?tab=wall","user":"member"},{"name":"seat","path":"/hot-seat/1","user":"member"},{"name":"settings","path":"/settings","user":"member"},{"name":"admin","path":"/admin#/extension/ernestdefoe-hot-seat","user":"admin"}]}

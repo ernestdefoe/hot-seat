@@ -35,7 +35,8 @@ class InviteBlueprint implements AlertableInterface, BlueprintInterface, Mailabl
 
     public function getData(): mixed
     {
-        return ['role' => $this->role];
+        // The guest of honor's name rides along: the notification list doesn't include the subject's relations.
+        return ['role' => $this->role, 'name' => $this->seat->guest->display_name];
     }
 
     /** Both views, or Flarum throws while sending, in the queue. */

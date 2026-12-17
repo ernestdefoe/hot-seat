@@ -33,7 +33,8 @@ class UpdateBlueprint implements AlertableInterface, BlueprintInterface
 
     public function getData(): mixed
     {
-        return ['what' => $this->what, 'remark' => $this->remarkId];
+        // The guest of honor's name rides along: the notification list doesn't include the subject's relations.
+        return ['what' => $this->what, 'remark' => $this->remarkId, 'name' => $this->seat->guest->display_name];
     }
 
     public static function getType(): string

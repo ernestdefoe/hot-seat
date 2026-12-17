@@ -1,4 +1,4 @@
-# Hot-Seat (ernestdefoe/hot-seat)
+# Hot Seat (ernestdefoe/hot-seat)
 
 Flarum 2 extension, id `ernestdefoe-hot-seat`, namespace `ErnestDefoe\HotSeat\`.
 Keep that exact case (capital D) in every psr-4 prefix and `namespace` line: listeners, container bindings and
@@ -6,21 +6,21 @@ Composer prefixes match class names letter for letter, and the CI's standards jo
 
 ## What this extension is
 
-_Fill this in: what it does, for whom, and the decisions behind it._
+Hot Seat: opt-in roast events (a guest of honor, a panel of 2 to 6, a host, crowd heckles, awards). Free MIT on
+Flarum; a WoltLab port (com.ernestdefoe.wcf.hotseat, $14, Fun Pack) follows the Flarum release. Scope and the
+decisions: Command Center notes `member-roasts-plan.md` (Ernest 2026-12-17: name Hot Seat; hosting is a permission,
+default Moderators; panel sets approved by the host OR staff; Flarum first).
 
-It was generated from `ernestdefoe/flarum-extension-template`. The example **Item** (model, JSON:API
-resource `hot-seat-items`, policy, migration, `/items` page, admin setting, permission,
-notification and tests) shows every piece wired the Floxum-100 way: replace it with the real feature,
-keeping the shape.
-
-## First steps after generating
-
-1. Check the names: `extra.flarum-extension.title` in composer.json and the README heading come from the
-   repo name (a hyphenated name gives "Hot-Seat"); fix the wording, description, icon and category.
-2. `composer install`
-3. `cd js && npm ci && npm run build`, then commit `js/dist`. The template's dist was built under the
-   template's own id, so CI's "committed js/dist must equal a fresh build" check fails until you do.
-4. Push. CI runs on git.ernestdefoe.online: `fj status`, `fj wait`, `fj log <repo> "<job name>"`.
+Decisions behind the code:
+- Remarks (sets, heckles, last words) live in OUR tables (`hot_seat_remarks`), not as discussions/posts, so no other
+  extension, search index or mail ever reads a held, hidden or tapped-out remark. Visibility is an allow-list
+  (Access\Scope*), tested in PrivacyGateTest against core endpoints too.
+- Every safeguard is enforced on the server at every step (SeatWriter, RemarkWriter, Moderation, Controls); the UI
+  only hides buttons Api\Viewer says won't work. Each safeguard has a bypass test in SafeguardsTest.
+- Settings are numbers with floors (Access\Rules); consent and tap out have no setting.
+- Phases move by `hot-seat:tick` (every minute) or a queued CatchUp when the page is opened; every move is a
+  conditional UPDATE on the old status.
+- flarum/testing's request() ignores a path's query string: tests parse it (HotSeatTestCase::get).
 
 ## Workflow
 

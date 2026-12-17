@@ -1,49 +1,120 @@
-// Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
-// carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
-.ItemsPage {
+// Every neutral colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header carry
+// over. The one fixed colour is the ember accent (white text on it passes 4.5:1). Link-like text is prefixed
+// with html:not(#x-hi) to beat themes that recolour links.
+@ember: #c8371e;
+
+.HotSeatGrill,
+.HotSeatPage {
   color: var(--text-color);
 
-  &-heading {
+  h1,
+  h2,
+  h3 {
     color: var(--heading-color, var(--text-color));
-    margin: 0 0 16px;
+  }
+}
+
+.HotSeatGrill {
+  &-head {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    > div {
+      min-width: 0;
+      flex: 1 1 240px;
+    }
   }
 
-  &-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
+  &-title {
+    margin: 0 0 4px;
+  }
 
-    .FormControl {
-      flex: 1;
-      min-width: 0;
-    }
+  &-intro {
+    margin: 0;
+    color: var(--muted-color);
   }
 
   &-empty {
     color: var(--muted-color);
+    padding: 24px 0;
   }
 
   &-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    display: grid;
+    gap: 10px;
   }
 
-  &-item {
+  &-more {
+    margin-top: 12px;
+  }
+}
+
+.HotSeatChips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 16px 0;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.HotSeatChip {
+  flex: none;
+  border: 1px solid var(--control-bg);
+  background: var(--body-bg);
+  color: var(--text-color);
+  border-radius: 99px;
+  padding: 8px 14px;
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+
+  &.is-on {
+    background: var(--text-color);
+    color: var(--body-bg);
+    border-color: var(--text-color);
+  }
+
+  &:focus-visible {
+    outline: 3px solid @ember;
+    outline-offset: 2px;
+  }
+}
+
+html:not(#x-hi) .HotSeatCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 170px);
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--control-bg);
+  border-radius: 12px;
+  background: var(--body-bg);
+  color: var(--text-color);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--control-bg);
+    text-decoration: none;
+  }
+}
+
+.HotSeatCard {
+  &-main {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--control-bg);
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
   }
 
   &-title {
-    flex: 1 1 200px;
-    min-width: 0;
+    font-weight: 700;
+    font-size: 16px;
     overflow-wrap: anywhere;
-    color: var(--text-color);
-    font-weight: bold;
   }
 
   &-meta {
@@ -51,7 +122,695 @@
     font-size: 13px;
   }
 
-  html:not(#x-hi) &-delete {
+  &-panel {
+    display: flex;
+    margin-top: 4px;
+
+    .Avatar {
+      --size: 24px;
+      width: 24px;
+      height: 24px;
+      font-size: 11px;
+      line-height: 24px;
+      border: 2px solid var(--body-bg);
+      margin-left: -6px;
+
+      &:first-child {
+        margin-left: 0;
+      }
+    }
+  }
+}
+
+.HotSeatHeat {
+  &-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
     color: var(--muted-color);
+
+    b {
+      color: var(--text-color);
+    }
+  }
+
+  &-track {
+    display: block;
+    height: 8px;
+    border-radius: 9px;
+    background: var(--control-bg);
+    overflow: hidden;
+    margin-top: 4px;
+
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #f0a33a, @ember);
+    }
+  }
+}
+
+.HotSeatRing {
+  position: relative;
+  display: inline-block;
+  flex: none;
+
+  .Avatar {
+    --size: 52px;
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+    line-height: 52px;
+  }
+
+  svg {
+    position: absolute;
+    inset: -5px;
+    width: calc(100% + 10px);
+    height: calc(100% + 10px);
+    pointer-events: none;
+  }
+
+  &-track {
+    fill: none;
+    stroke: var(--control-bg);
+    stroke-width: 4;
+  }
+
+  &-fill {
+    fill: none;
+    stroke: @ember;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  &--large .Avatar {
+    --size: 72px;
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
+    line-height: 72px;
+  }
+}
+
+.HotSeatPill {
+  display: inline-block;
+  vertical-align: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--control-bg);
+  color: var(--control-color);
+
+  &--live {
+    background: @ember;
+    color: #fff;
+  }
+
+  &--held {
+    background: color-mix(in srgb, #d99a00 22%, var(--body-bg));
+    color: var(--text-color);
+  }
+}
+
+html:not(#x-hi) .HotSeatPage-back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--muted-color);
+  font-size: 14px;
+}
+
+.HotSeatPage-as {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted-color);
+}
+
+// The hero: a picture of its own, so its colours are fixed and its text is set to beat theme heading rules.
+html:not(#x-hi) .HotSeatBanner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  border-radius: 14px;
+  padding: 18px;
+  background: linear-gradient(120deg, #2a1611, #5a1f12 60%, @ember);
+  color: #fff3ec;
+
+  .HotSeatBanner-title {
+    color: #fff;
+    margin: 6px 0 2px;
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .HotSeatBanner-meta,
+  .HotSeatBanner-status {
+    margin: 0;
+    color: #f6d5c8;
+    font-size: 14px;
+  }
+
+  .username {
+    color: inherit;
+  }
+
+  .HotSeatRing-track {
+    stroke: rgba(255, 255, 255, 0.25);
+  }
+
+  .HotSeatRing-fill {
+    stroke: #ffb59f;
+  }
+
+  .HotSeatBanner-tap {
+    background: #fff;
+    color: #7b1d0c;
+    font-weight: 700;
+  }
+}
+
+.HotSeatBox {
+  border: 1px solid var(--control-bg);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  background: var(--body-bg);
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+
+  h3 + .HotSeatSegment {
+    margin-bottom: 14px;
+  }
+
+  &-help {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--muted-color);
+  }
+}
+
+.HotSeatRules ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+
+  li {
+    margin: 3px 0;
+  }
+}
+
+.HotSeatInvite {
+  margin-top: 16px;
+
+  h2 {
+    margin: 0 0 6px;
+  }
+
+  &-what {
+    color: var(--muted-color);
+    margin: 0;
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(~'min(260px, 100%)', 1fr));
+    gap: 14px;
+
+    .HotSeatBox {
+      margin-bottom: 0;
+    }
+  }
+
+  &-add {
+    display: flex;
+    gap: 8px;
+
+    .FormControl {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  &-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
+.HotSeatOffLimits,
+.HotSeatNogo {
+  font-size: 14px;
+}
+
+.HotSeatOffLimits {
+  margin: 12px 0;
+  border: 1px dashed @ember;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, @ember 10%, var(--body-bg));
+
+  b {
+    color: var(--text-color);
+    margin-right: 4px;
+  }
+}
+
+.HotSeatNogo-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--body-bg);
+  color: var(--text-color);
+  border: 1px solid var(--control-bg);
+  border-radius: 99px;
+  padding: 1px 10px;
+  margin: 3px 4px 0 0;
+  overflow-wrap: anywhere;
+
+  .Button--icon {
+    min-height: 28px;
+    padding: 0 4px;
+  }
+}
+
+.HotSeatSegment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    border: 1px solid var(--control-bg);
+    background: var(--body-bg);
+    color: var(--text-color);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+
+    &.is-on {
+      border-color: @ember;
+      background: color-mix(in srgb, @ember 12%, var(--body-bg));
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline: 3px solid @ember;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.HotSeatCheck {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 0;
+  font-size: 14px;
+
+  input {
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    flex: none;
+    accent-color: @ember;
+  }
+}
+
+.HotSeatStream {
+  margin-top: 8px;
+
+  &-heading {
+    font-size: 16px;
+    margin: 18px 0 0;
+  }
+}
+
+.HotSeatRemark {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--control-bg);
+
+  > .Avatar {
+    --size: 36px;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+  }
+
+  &--set,
+  &--last_word {
+    background: var(--control-bg);
+    border-top: 0;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 10px 0;
+  }
+
+  &--held {
+    outline: 2px dashed #d99a00;
+    outline-offset: -2px;
+  }
+
+  &--hidden {
+    opacity: 0.7;
+  }
+
+  &-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-weight: 700;
+  }
+
+  html:not(#x-hi) &-head a {
+    color: var(--text-color);
+  }
+
+  &-time {
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--muted-color);
+  }
+
+  &-note {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--muted-color);
+  }
+
+  &-text {
+    margin: 6px 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  &-link {
+    background: none;
+    border: 0;
+    color: var(--muted-color);
+    font-size: 13px;
+    min-height: 36px;
+    padding: 4px 6px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &-reported {
+    font-size: 13px;
+    color: var(--muted-color);
+  }
+}
+
+.HotSeatBurn.Button {
+  border-radius: 99px;
+  background: var(--body-bg);
+  box-shadow: inset 0 0 0 1px var(--control-bg);
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+
+  &.is-on {
+    background: color-mix(in srgb, @ember 14%, var(--body-bg));
+    color: var(--text-color);
+    box-shadow: inset 0 0 0 1px @ember;
+  }
+
+  .icon {
+    color: @ember;
+  }
+}
+
+.HotSeatComposer {
+  border: 1px solid var(--control-bg);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 16px;
+  background: var(--body-bg);
+
+  .HotSeatOffLimits {
+    margin-top: 0;
+  }
+
+  textarea {
+    width: 100%;
+    resize: vertical;
+    font-size: 16px;
+  }
+
+  &-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  &-note {
+    font-size: 13px;
+    color: var(--muted-color);
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+
+  &-count {
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.HotSeatControls {
+  &-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &-panel {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    font-size: 14px;
+
+    li {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 6px 0;
+      border-top: 1px solid var(--control-bg);
+    }
+
+    .Avatar {
+      --size: 24px;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      font-size: 11px;
+    }
+  }
+
+  &-state {
+    color: var(--muted-color);
+  }
+
+  &-log {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted-color);
+
+    ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+  }
+}
+
+.HotSeatAwards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(~'min(220px, 100%)', 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.HotSeatAward {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--control-bg);
+  border-radius: 12px;
+  padding: 12px;
+
+  &-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: color-mix(in srgb, #d9a425 22%, var(--body-bg));
+    color: #8a6200;
+    font-size: 18px;
+  }
+
+  &--thick_skin &-icon {
+    background: color-mix(in srgb, @ember 18%, var(--body-bg));
+    color: @ember;
+  }
+
+  &-who {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted-color);
+
+    .Avatar {
+      --size: 20px;
+      width: 20px;
+      height: 20px;
+      line-height: 20px;
+      font-size: 10px;
+    }
+  }
+}
+
+.HotSeatEnded {
+  text-align: center;
+  padding: 40px 16px;
+}
+
+.HotSeatPicker {
+  &-chosen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  &-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--control-bg);
+    border-radius: 99px;
+    padding: 2px 4px 2px 2px;
+    color: var(--text-color);
+  }
+
+  .Avatar {
+    --size: 24px;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    font-size: 11px;
+  }
+
+  &-results {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 4px;
+    border: 1px solid var(--control-bg);
+    border-radius: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+
+    button {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: var(--text-color);
+      text-align: left;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--control-bg);
+      }
+    }
+  }
+
+  &-user,
+  &-none {
+    color: var(--muted-color);
+    font-size: 13px;
+  }
+}
+
+.HotSeatHostModal {
+  .FormControl {
+    width: 100%;
+  }
+
+  .Button--block {
+    margin-top: 8px;
+  }
+
+  &-intro {
+    color: var(--muted-color);
+    font-size: 14px;
+  }
+
+  &-when {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(~'min(180px, 100%)', 1fr));
+    gap: 12px;
+  }
+}
+
+.HotSeatTapOut-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  html:not(#x-hi) .HotSeatCard {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    .HotSeatCard-heat {
+      grid-column: ~'1 / -1';
+    }
+  }
+
+  html:not(#x-hi) .HotSeatBanner {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    .HotSeatBanner-tap {
+      grid-column: ~'1 / -1';
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .HotSeatChip,
+  .HotSeatSegment button {
+    transition: none;
   }
 }
