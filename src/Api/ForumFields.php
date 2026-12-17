@@ -8,6 +8,7 @@ use ErnestDefoe\HotSeat\Access\Rules;
 use Flarum\Api\Context;
 use Flarum\Api\Schema;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\User;
 
 /** What the forum payload carries for us: settings are loaded already and the actor's groups too, so no query. */
 class ForumFields
@@ -21,21 +22,29 @@ class ForumFields
     {
         return [
             Schema\Boolean::make('hotSeatCanView')
-                ->get(fn (object $forum, Context $c): bool => ! $this->rules->killed() && ($c->getActor()->hasPermission('ernestdefoe-hot-seat.view') || $c->getActor()->hasPermission('ernestdefoe-hot-seat.moderate'))),
+                ->get(fn (object $forum, Context $c): bool => $this->canView($c->getActor())),
             Schema\Boolean::make('hotSeatCanHost')
                 ->get(fn (object $forum, Context $c): bool => ! $this->rules->killed() && $c->getActor()->hasPermission('ernestdefoe-hot-seat.host')),
+            // Only for members who can see Hot Seats at all.
             Schema\Arr::make('hotSeatRules')
+                ->visible(fn (object $forum, Context $c): bool => $this->canView($c->getActor()))
                 ->get(fn (): array => [
                     'text' => $this->text(),
                     'heckleMax' => Rules::HECKLE_MAX,
                     'setMax' => Rules::SET_MAX,
                     'nogoMax' => Rules::NOGO_MAX,
+                    'nogoLength' => Rules::NOGO_LENGTH,
                     'panelMin' => Rules::PANEL_MIN,
                     'panelMax' => Rules::PANEL_MAX,
                     'lengths' => Rules::LENGTHS,
                     ...$this->rules->all(),
                 ]),
         ];
+    }
+
+    private function canView(User $actor): bool
+    {
+        return ! $this->rules->killed() && ($actor->hasPermission('ernestdefoe-hot-seat.view') || $actor->hasPermission('ernestdefoe-hot-seat.moderate'));
     }
 
     private function text(): string

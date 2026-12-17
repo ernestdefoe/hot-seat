@@ -31,74 +31,90 @@ export default class ControlsPanel extends Component<Attrs> {
   }
 
   view() {
-    const seat = this.attrs.seat;
-    const panel = (seat.panelists() || []).filter((p): p is Panelist => !!p && ['accepted', 'invited'].includes(p.state()));
-
     return (
       <section className="HotSeatBox HotSeatControls">
         <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.controls.heading')}</h3>
-        <div className="HotSeatControls-buttons">
-          {seat.onStage() ? (
-            <Button
-              className="Button"
-              icon={seat.paused() ? 'fas fa-play' : 'fas fa-pause'}
-              disabled={this.busy}
-              onclick={() => this.run('pause', { paused: !seat.paused() })}
-            >
-              {seat.paused()
-                ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.resume')
-                : app.translator.trans('ernestdefoe-hot-seat.forum.controls.pause')}
-            </Button>
-          ) : null}
-          {!seat.over() ? (
-            <Button className="Button" disabled={this.busy} onclick={() => this.run('heckles', { on: !seat.hecklesEnabled() })}>
-              {seat.hecklesEnabled()
-                ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.heckles_off')
-                : app.translator.trans('ernestdefoe-hot-seat.forum.controls.heckles_on')}
-            </Button>
-          ) : null}
-          {seat.viewer()?.canTapOut && seat.viewer()?.role !== 'guest' ? (
-            <Button className="Button Button--danger" onclick={() => this.attrs.ontapout()}>
-              {app.translator.trans('ernestdefoe-hot-seat.forum.controls.tap_out')}
-            </Button>
-          ) : null}
-        </div>
-        {panel.length && !seat.over() ? (
-          <ul className="HotSeatControls-panel">
-            {panel.map((p) => (
-              <li>
-                <Avatar user={p.user() || null} /> {username(p.user() || null)}
-                <span className="HotSeatControls-state">
-                  {p.state() === 'accepted'
-                    ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.accepted')
-                    : app.translator.trans('ernestdefoe-hot-seat.forum.controls.waiting')}
-                </span>
-                <button
-                  type="button"
-                  className="HotSeatRemark-link"
-                  disabled={this.busy}
-                  onclick={() => this.run('remove-panelist', { userId: (p.user() || null)?.id() })}
-                >
-                  {app.translator.trans('ernestdefoe-hot-seat.forum.controls.remove')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {this.log && this.log.length ? (
-          <details className="HotSeatControls-log">
-            <summary>{app.translator.trans('ernestdefoe-hot-seat.forum.controls.log')}</summary>
-            <ul>
-              {this.log.map((line) => (
-                <li>
-                  {humanTime(new Date(line.at))} · {line.user ?? app.translator.trans('ernestdefoe-hot-seat.forum.controls.log_auto')} ·{' '}
-                  {this.action(line.action)}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
+        {this.buttons(this.attrs.seat)}
+        {this.panel(this.attrs.seat)}
+        {this.logList()}
       </section>
+    );
+  }
+
+  buttons(seat: Seat) {
+    return (
+      <div className="HotSeatControls-buttons">
+        {seat.onStage() ? (
+          <Button
+            className="Button"
+            icon={seat.paused() ? 'fas fa-play' : 'fas fa-pause'}
+            disabled={this.busy}
+            onclick={() => this.run('pause', { paused: !seat.paused() })}
+          >
+            {seat.paused()
+              ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.resume')
+              : app.translator.trans('ernestdefoe-hot-seat.forum.controls.pause')}
+          </Button>
+        ) : null}
+        {!seat.over() ? (
+          <Button className="Button" disabled={this.busy} onclick={() => this.run('heckles', { on: !seat.hecklesEnabled() })}>
+            {seat.hecklesEnabled()
+              ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.heckles_off')
+              : app.translator.trans('ernestdefoe-hot-seat.forum.controls.heckles_on')}
+          </Button>
+        ) : null}
+        {seat.viewer()?.canTapOut && seat.viewer()?.role !== 'guest' ? (
+          <Button className="Button Button--danger" onclick={() => this.attrs.ontapout()}>
+            {app.translator.trans('ernestdefoe-hot-seat.forum.controls.tap_out')}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  panel(seat: Seat) {
+    const panel = (seat.panelists() || []).filter((p): p is Panelist => !!p && ['accepted', 'invited'].includes(p.state()));
+    if (!panel.length || seat.over()) return null;
+
+    return (
+      <ul className="HotSeatControls-panel">
+        {panel.map((p) => (
+          <li>
+            <Avatar user={p.user() || null} /> {username(p.user() || null)}
+            <span className="HotSeatControls-state">
+              {p.state() === 'accepted'
+                ? app.translator.trans('ernestdefoe-hot-seat.forum.controls.accepted')
+                : app.translator.trans('ernestdefoe-hot-seat.forum.controls.waiting')}
+            </span>
+            <button
+              type="button"
+              className="HotSeatRemark-link"
+              disabled={this.busy}
+              onclick={() => this.run('remove-panelist', { userId: (p.user() || null)?.id() })}
+            >
+              {app.translator.trans('ernestdefoe-hot-seat.forum.controls.remove')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  logList() {
+    if (!this.log || !this.log.length) return null;
+
+    return (
+      <details className="HotSeatControls-log">
+        <summary>{app.translator.trans('ernestdefoe-hot-seat.forum.controls.log')}</summary>
+        <ul>
+          {this.log.map((line) => (
+            <li>
+              {humanTime(new Date(line.at))} · {line.user ?? app.translator.trans('ernestdefoe-hot-seat.forum.controls.log_auto')} ·{' '}
+              {this.action(line.action)}
+            </li>
+          ))}
+        </ul>
+      </details>
     );
   }
 

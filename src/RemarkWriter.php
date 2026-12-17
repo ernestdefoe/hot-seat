@@ -23,6 +23,7 @@ class RemarkWriter
         private readonly Eligibility $eligibility,
         private readonly Notifier $notifier,
         private readonly Refuse $refuse,
+        private readonly Locks $locks,
     ) {
     }
 
@@ -37,6 +38,8 @@ class RemarkWriter
             throw new PermissionDeniedException();
         }
         $seat->loadMissing('panelists');
+        // Held until after(): one set each, the heckle cool-down and the last-word cap can't be raced.
+        $this->locks->hold("post.$seat->id.$actor->id");
         $kind = $remark->kind;
         $remark->content = $this->clean($remark->content ?? null, $kind === Remark::HECKLE ? Rules::HECKLE_MAX : Rules::SET_MAX);
         $remark->status = match ($kind) {
@@ -52,6 +55,7 @@ class RemarkWriter
     /** Once saved: a held one is logged and the host (or, with no host, staff) is told. */
     public function after(User $actor, Remark $remark): void
     {
+        $this->locks->release("post.$remark->event_id.$actor->id");
         if ($remark->status === Remark::HELD) {
             $seat = $remark->seat;
             LogEntry::write($seat, $actor, 'held', $remark);
@@ -122,7 +126,7 @@ class RemarkWriter
         if (! $seat->isGuest($actor) || ! $this->gate->open($seat, Status::LastWord)) {
             throw $this->refuse->because('ernestdefoe-hot-seat.api.closed');
         }
-        if (Remark::query()->where('event_id', $seat->id)->where('kind', Remark::LAST_WORD)->count() >= 3) {
+        if (Remark::query()->where('event_id', $seat->id)->where('kind', Remark::LAST_WORD)->count() >= Rules::LAST_WORD_MAX) {
             throw $this->refuse->because('ernestdefoe-hot-seat.api.last_word_max');
         }
 

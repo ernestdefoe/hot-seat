@@ -20,7 +20,6 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Arr;
 use Laminas\Diactoros\Response\JsonResponse;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
@@ -29,7 +28,7 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  *
  * GET  /api/hot-seats?filter[tab]=stage|wall|mine&sort=-heat|-startsAt|liveEndsAt
  * GET  /api/hot-seats/{id}
- * POST /api/hot-seats/start                      host: {guestId, panelIds, startsAt, lengthHours} → {id}
+ * POST /api/hot-seats                            host: {startsAt, lengthHours, panelUserIds} + relationships.guest
  * GET  /api/hot-seats/candidates?filter[q]=&filter[role]=seat|panel&filter[guest]=
  * POST /api/hot-seats/{id}/respond               guest of honor: {accept, agree, nogos, hecklesEnabled, wallChoice}
  * POST /api/hot-seats/{id}/panel                 panelist: {accept, agree}
@@ -45,6 +44,13 @@ use Tobyz\JsonApiServer\Context as BaseContext;
 class SeatResource extends AbstractDatabaseResource
 {
     use SeatFields;
+    use ReadsInput;
+
+    /** @var \WeakMap<Seat, list<\Flarum\User\User>> the panel checked in creating(), saved in created() */
+    private \WeakMap $panels;
+
+    /** @var \WeakMap<Seat, mixed> panelUserIds from the request, until creating() checks them */
+    private \WeakMap $panelInput;
 
     /** Built on every API request: these construct without touching the database. */
     public function __construct(
@@ -57,6 +63,8 @@ class SeatResource extends AbstractDatabaseResource
         private readonly Queue $queue,
         private readonly Repository $cache,
     ) {
+        $this->panels = new \WeakMap();
+        $this->panelInput = new \WeakMap();
     }
 
     public function type(): string
@@ -93,18 +101,12 @@ class SeatResource extends AbstractDatabaseResource
     {
         return [
             // Static paths first: FastRoute refuses one shadowed by /{id}.
-            Endpoint\Endpoint::make('start')
-                ->route('POST', '/start')
-                ->authenticated()
-                ->action(fn (Context $c): int => $this->writer->create($c->getActor(), $this->input($c))->id)
-                ->response(fn (Context $c, int $id) => new JsonResponse(['id' => $id], 201)),
+            // Not a resource: a short list of who could be asked right now, for the host's picker only.
             Endpoint\Endpoint::make('candidates')
                 ->route('GET', '/candidates')
                 ->authenticated()
+                ->can('ernestdefoe-hot-seat.host')
                 ->action(function (Context $c): array {
-                    if (! $c->getActor()->hasPermission('ernestdefoe-hot-seat.host')) {
-                        throw new PermissionDeniedException();
-                    }
                     // Under filter[]: JSON:API refuses any other query parameter.
                     $p = $c->request->getQueryParams()['filter'] ?? [];
                     $p = is_array($p) ? $p : [];
@@ -118,6 +120,9 @@ class SeatResource extends AbstractDatabaseResource
                 ->defaultInclude(['guest', 'panelists', 'panelists.user'])
                 ->eagerLoad(['guest.groups', 'panelists.user.groups'])
                 ->paginate(20, 50),
+            Endpoint\Create::make()
+                ->authenticated()
+                ->can('ernestdefoe-hot-seat.host'),
             Endpoint\Show::make()
                 ->defaultInclude(['guest', 'host', 'panelists', 'panelists.user', 'awards', 'awards.user'])
                 ->eagerLoad(['nogos', 'guest.groups', 'host.groups', 'panelists.user.groups', 'awards.user.groups']),
@@ -128,6 +133,7 @@ class SeatResource extends AbstractDatabaseResource
             $this->post('heckles', '/{id}/heckles', fn (Context $c) => $this->controls->heckles($c->getActor(), $this->seat($c), (bool) ($this->input($c)['on'] ?? false))),
             $this->post('removePanelist', '/{id}/remove-panelist', fn (Context $c) => $this->controls->removePanelist($c->getActor(), $this->seat($c), $this->input($c)['userId'] ?? null)),
             $this->post('wall', '/{id}/wall', fn (Context $c) => $this->controls->wall($c->getActor(), $this->seat($c), $this->input($c)['choice'] ?? null)),
+            // Not a resource: the moderation log is read-only lines for the host and staff of one Hot Seat.
             Endpoint\Endpoint::make('log')
                 ->route('GET', '/{id}/log')
                 ->authenticated()
@@ -144,11 +150,8 @@ class SeatResource extends AbstractDatabaseResource
             // What the response includes, in one query each. The panel again through its visibility scope: the
             // writers loaded every row.
             if ($result instanceof Seat) {
-                $result->load([
-                    'guest.groups', 'host.groups', 'awards.user.groups',
-                    'panelists' => fn (HasMany $q) => $q->whereVisibleTo($c->getActor()),
-                    'panelists.user.groups',
-                ]);
+                $result->loadMissing(['guest.groups', 'host.groups', 'awards.user.groups']);
+                $result->load(['panelists' => fn (HasMany $q) => $q->whereVisibleTo($c->getActor()), 'panelists.user.groups']);
             }
 
             return $result;
@@ -168,14 +171,6 @@ class SeatResource extends AbstractDatabaseResource
         return $seat;
     }
 
-    /** @return array<string, mixed> */
-    private function input(Context $context): array
-    {
-        $attributes = Arr::get($context->body() ?? [], 'data.attributes');
-
-        return is_array($attributes) ? array_filter($attributes, 'is_string', ARRAY_FILTER_USE_KEY) : [];
-    }
-
     /** @return list<array{action: string, user: string|null, remarkId: int|null, at: string}> */
     private function log(Context $context): array
     {
@@ -187,6 +182,22 @@ class SeatResource extends AbstractDatabaseResource
         return array_values(LogEntry::query()->where('event_id', $seat->id)->with('user')->orderByDesc('id')->limit(100)->get()
             ->map(fn (LogEntry $e): array => ['action' => $e->action, 'user' => $e->user?->display_name, 'remarkId' => $e->remark_id, 'at' => $e->created_at->toIso8601String()])
             ->all());
+    }
+
+    /** @param Context $context */
+    public function creating(object $model, BaseContext $context): ?object
+    {
+        $this->panels[$model] = $this->writer->prepare($context->getActor(), $model, $this->panelInput[$model] ?? null);
+
+        return $model;
+    }
+
+    /** @param Context $context */
+    public function created(object $model, BaseContext $context): ?object
+    {
+        $this->writer->started($context->getActor(), $model, $this->panels[$model] ?? []);
+
+        return $model;
     }
 
     /** @return list<SortColumn> */

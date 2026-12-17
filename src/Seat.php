@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Flarum\Database\AbstractModel;
 use Flarum\Database\ScopeVisibilityTrait;
 use Flarum\User\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -108,6 +109,43 @@ class Seat extends AbstractModel
     public function panelistFor(User $actor): ?Panelist
     {
         return $actor->isGuest() ? null : $this->panelists->first(fn (Panelist $p): bool => $p->user_id === $actor->id);
+    }
+
+    /**
+     * Moves from the status this copy was read with, only if nobody (the scheduler, another request) moved it
+     * first: a conditional UPDATE. Re-reads the copy either way.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    public function transition(Status $to, array $attributes = []): bool
+    {
+        $moved = self::query()->whereKey($this->id)->where('status', $this->status->value)
+            ->update(['status' => $to->value, ...$attributes]) === 1;
+        $this->reread();
+
+        return $moved;
+    }
+
+    /** The row as it is now, keeping loaded relations (refresh() would query every one of them again). */
+    public function reread(): void
+    {
+        $fresh = self::query()->find($this->id);
+        if ($fresh !== null) {
+            $this->setRawAttributes($fresh->getAttributes(), true);
+        }
+    }
+
+    /**
+     * Guest of honor, host, or a panelist who was asked (not pending, not declined).
+     *
+     * @param Builder<Seat> $query
+     */
+    public function scopeWhereParticipant(Builder $query, int $userId): void
+    {
+        $query->where(fn (Builder $q) => $q->where('hot_seat_events.guest_user_id', $userId)
+            ->orWhere('hot_seat_events.host_user_id', $userId)
+            ->orWhereIn('hot_seat_events.id', Panelist::query()->where('user_id', $userId)
+                ->whereIn('state', [Panelist::INVITED, Panelist::ACCEPTED, Panelist::REMOVED])->select('event_id')));
     }
 
     public function isPaused(): bool

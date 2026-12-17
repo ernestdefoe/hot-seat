@@ -74,16 +74,31 @@ abstract class HotSeatTestCase extends TestCase
         return is_array($json) ? $json : [];
     }
 
-    /** Host 2 starts a 24 h Hot Seat for member 3 with panel 4, 5, 6, two hours from now. */
+    /**
+     * POST /api/hot-seats as $host: a 24 h Hot Seat two hours from now.
+     *
+     * @param list<int> $panel
+     */
+    protected function startRequest(int $guest, array $panel, int $host = 2): ResponseInterface
+    {
+        return $this->send($this->request('POST', '/api/hot-seats', ['authenticatedAs' => $host, 'json' => ['data' => [
+            'type' => 'hot-seats',
+            'attributes' => ['panelUserIds' => $panel, 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()],
+            'relationships' => ['guest' => ['data' => ['type' => 'users', 'id' => (string) $guest]]],
+        ]]]));
+    }
+
+    /**
+     * Host 2 starts a 24 h Hot Seat for member 3 with panel 4, 5, 6, two hours from now.
+     *
+     * @param list<int> $panel
+     */
     protected function start(int $guest = 3, array $panel = [4, 5, 6], int $host = 2): int
     {
-        $response = $this->post($host, '/api/hot-seats/start', [
-            'guestId' => $guest, 'panelIds' => $panel, 'lengthHours' => 24,
-            'startsAt' => Carbon::now()->addHours(2)->toIso8601String(),
-        ]);
+        $response = $this->startRequest($guest, $panel, $host);
         $this->assertSame(201, $response->getStatusCode(), (string) $response->getBody());
 
-        return (int) $this->json($response)['id'];
+        return (int) $this->json($response)['data']['id'];
     }
 
     /** start(), the guest of honor's yes, panel 4 and 5 accept, and the clock moves it live. */

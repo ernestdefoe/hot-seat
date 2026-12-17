@@ -32,6 +32,7 @@ ernestdefoe-hot-seat:
 
   api:
     agree: Tick the box to confirm first.
+    busy: That was a lot at once. Try again in a moment.
     cannot_burn: You can't burn this one.
     cannot_report: You can't report this one.
     closed: This Hot Seat isn't taking that right now.

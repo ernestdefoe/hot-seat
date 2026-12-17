@@ -37,6 +37,9 @@ class Rules
     public const LAST_WORD_HOURS = 24;
     public const WALL_ASK_DAYS = 3;
     public const LENGTHS = [24, 48, 72];
+    public const NOGO_LENGTH = 120;
+    public const LAST_WORD_MAX = 3;
+    public const STAFF_NOTICE_MAX = 20;
 
     public function __construct(private readonly SettingsRepositoryInterface $settings)
     {

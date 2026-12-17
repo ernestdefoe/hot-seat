@@ -59,7 +59,9 @@
                 "backgroundColor": "#c8371e",
                 "color": "#ffffff"
             },
-            "optional-dependencies": []
+            "optional-dependencies": [
+                "flarum/suspend"
+            ]
         }
     },
     "config": {
@@ -86,5 +88,8 @@
         "analyse:phpstan": "Run static analysis"
     },
     "minimum-stability": "beta",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "flarum/suspend": "Members suspended recently can't take part in a Hot Seat."
+    }
 }

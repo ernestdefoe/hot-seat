@@ -15,7 +15,6 @@ use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
 use Flarum\User\Exception\PermissionDeniedException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Arr;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
@@ -33,6 +32,8 @@ use Tobyz\JsonApiServer\Context as BaseContext;
  */
 class RemarkResource extends AbstractDatabaseResource
 {
+    use ReadsInput;
+
     public function __construct(private readonly RemarkWriter $writer, private readonly Moderation $moderation, private readonly Gate $gate)
     {
     }
@@ -94,14 +95,6 @@ class RemarkResource extends AbstractDatabaseResource
                 // Hidden from the actor by their own action (a guest of honor's hide stays visible to them): say so plainly.
                 return $fresh ?? throw new PermissionDeniedException();
             });
-    }
-
-    /** @return array<string, mixed> */
-    private function input(Context $context): array
-    {
-        $attributes = Arr::get($context->body() ?? [], 'data.attributes');
-
-        return is_array($attributes) ? array_filter($attributes, 'is_string', ARRAY_FILTER_USE_KEY) : [];
     }
 
     public function fields(): array

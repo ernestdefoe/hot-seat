@@ -18,6 +18,8 @@ declare(strict_types=1);
 use ErnestDefoe\HotSeat\Access;
 use ErnestDefoe\HotSeat\Api;
 use ErnestDefoe\HotSeat\Console\TickCommand;
+use ErnestDefoe\HotSeat\Content;
+use ErnestDefoe\HotSeat\HotSeatServiceProvider;
 use ErnestDefoe\HotSeat\Notification;
 use ErnestDefoe\HotSeat\Panelist;
 use ErnestDefoe\HotSeat\Remark;
@@ -34,8 +36,8 @@ return [
         // The pages and the host's form are lazy chunks in here, fetched when first opened.
         ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/less/forum.less')
-        ->route('/hot-seat', 'hot-seat.grill')
-        ->route('/hot-seat/{id:\d+}', 'hot-seat.seat'),
+        ->route('/hot-seat', 'hot-seat.grill', Content\Grill::class)
+        ->route('/hot-seat/{id:\d+}', 'hot-seat.seat', Content\SeatTitle::class),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js'),
@@ -44,6 +46,9 @@ return [
 
     (new Extend\View())
         ->namespace('ernestdefoe-hot-seat', __DIR__.'/views'),
+
+    (new Extend\ServiceProvider())
+        ->register(HotSeatServiceProvider::class),
 
     new Extend\ApiResource(Api\SeatResource::class),
     new Extend\ApiResource(Api\RemarkResource::class),

@@ -67,13 +67,20 @@ class Clock
 
     private function close(Seat $seat): void
     {
-        $moved = $this->move($seat, Status::Closed, [
-            'ended_at' => Carbon::now(),
-            'paused_at' => null,
-            'on_wall' => $seat->wall_choice === 'yes',
-        ], null, []);
+        // The move and the awards together: if awards fail, the move is undone and the next tick tries again.
+        $moved = Seat::query()->getConnection()->transaction(function () use ($seat): bool {
+            $moved = $this->move($seat, Status::Closed, [
+                'ended_at' => Carbon::now(),
+                'paused_at' => null,
+                'on_wall' => $seat->wall_choice === 'yes',
+            ], null, []);
+            if ($moved) {
+                $this->awards->give($seat);
+            }
+
+            return $moved;
+        });
         if ($moved) {
-            $this->awards->give($seat);
             $this->notifier->send($seat, 'closed', [$seat->guest_user_id, ...$this->notifier->crew($seat)]);
         }
     }
@@ -81,7 +88,7 @@ class Clock
     private function askWall(Seat $seat): void
     {
         $asked = Seat::query()->whereKey($seat->id)->whereNull('wall_asked_at')->update(['wall_asked_at' => Carbon::now()]);
-        $seat->refresh();
+        $seat->reread();
         if ($asked === 1) {
             $this->notifier->send($seat, 'wall_ask', [$seat->guest_user_id]);
         }
@@ -94,7 +101,7 @@ class Clock
     private function move(Seat $seat, Status $to, array $extra, ?string $notice, array $tell): bool
     {
         $moved = Seat::query()->whereKey($seat->id)->where('status', $seat->status->value)->update(['status' => $to->value, ...$extra]) === 1;
-        $seat->refresh();
+        $seat->reread();
         if ($moved) {
             LogEntry::write($seat, null, $to->value);
             if ($notice !== null) {

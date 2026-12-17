@@ -18,10 +18,15 @@ trait SeatFields
     {
         return [
             Schema\Str::make('status')->get(fn (Seat $s): string => $s->status->value),
-            Schema\DateTime::make('startsAt')->property('starts_at'),
+            Schema\DateTime::make('startsAt')->property('starts_at')->writableOnCreate()->requiredOnCreate(),
             Schema\DateTime::make('liveEndsAt')->property('live_ends_at'),
             Schema\DateTime::make('lastWordEndsAt')->property('last_word_ends_at'),
-            Schema\Integer::make('lengthHours')->property('length_hours'),
+            Schema\Integer::make('lengthHours')->property('length_hours')->writableOnCreate()->requiredOnCreate(),
+            // Write-only: the panel's member ids when starting, checked by SeatWriter::prepare().
+            Schema\Arr::make('panelUserIds')->visible(false)->writableOnCreate()->requiredOnCreate()
+                ->set(function (Seat $s, mixed $value): void {
+                    $this->panelInput[$s] = $value;
+                }),
             Schema\Boolean::make('hecklesEnabled')->property('heckles_enabled'),
             Schema\Boolean::make('onWall')->property('on_wall'),
             Schema\Integer::make('heat'),
@@ -35,7 +40,7 @@ trait SeatFields
             Schema\Arr::make('viewer')
                 ->visible(fn (Seat $s, Context $c): bool => ! $c->listing())
                 ->get(fn (Seat $s, Context $c): array => $this->viewer->of($c->getActor(), $s)),
-            Schema\Relationship\ToOne::make('guest')->type('users')->includable(),
+            Schema\Relationship\ToOne::make('guest')->type('users')->includable()->writableOnCreate()->requiredOnCreate(),
             Schema\Relationship\ToOne::make('host')->type('users')->includable(),
             Schema\Relationship\ToMany::make('panelists')->type('hot-seat-panelists')->includable()
                 ->scope(fn (Builder $query, Context $c) => $query->whereVisibleTo($c->getActor())),

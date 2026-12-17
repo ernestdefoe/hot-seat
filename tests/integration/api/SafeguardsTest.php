@@ -26,7 +26,7 @@ class SafeguardsTest extends HotSeatTestCase
         $this->assertSame('declined', $this->seat($id)->status->value);
 
         // The same host can't ask again for 30 days, and the refusal never says why.
-        $again = $this->post(2, '/api/hot-seats/start', ['guestId' => 3, 'panelIds' => [4, 5], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()]);
+        $again = $this->startRequest(3, [4, 5], 2);
         $this->assertSame(422, $again->getStatusCode());
         // (Tests load no extension locales: the key stands in for the sentence.)
         $this->assertStringContainsString('ernestdefoe-hot-seat.api.unavailable', (string) $again->getBody());
@@ -36,9 +36,9 @@ class SafeguardsTest extends HotSeatTestCase
     public function never_invite_me_and_new_members_are_out_of_reach(): void
     {
         foreach ([9, 8] as $who) {
-            $r = $this->post(2, '/api/hot-seats/start', ['guestId' => $who, 'panelIds' => [4, 5], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()]);
+            $r = $this->startRequest($who, [4, 5], 2);
             $this->assertSame(422, $r->getStatusCode(), "guest $who");
-            $r = $this->post(2, '/api/hot-seats/start', ['guestId' => 3, 'panelIds' => [4, $who], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()]);
+            $r = $this->startRequest(3, [4, $who], 2);
             $this->assertSame(422, $r->getStatusCode(), "panelist $who");
         }
         // The picker never offers them either.
@@ -58,7 +58,7 @@ class SafeguardsTest extends HotSeatTestCase
     #[Test]
     public function only_hosts_start_and_signed_out_visitors_write_nothing(): void
     {
-        $r = $this->post(10, '/api/hot-seats/start', ['guestId' => 3, 'panelIds' => [4, 5], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()]);
+        $r = $this->startRequest(3, [4, 5], 10);
         $this->assertSame(403, $r->getStatusCode());
 
         $id = $this->live();
@@ -91,7 +91,7 @@ class SafeguardsTest extends HotSeatTestCase
         $this->travel(60);
         $this->assertSame(0, $this->database()->table('hot_seat_awards')->count());
         // And it never counts against the guest of honor. (A new panel: 4 and 5 roasted them this week.)
-        $this->assertSame(201, $this->post(2, '/api/hot-seats/start', ['guestId' => 3, 'panelIds' => [6, 10], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()])->getStatusCode());
+        $this->assertSame(201, $this->startRequest(3, [6, 10], 2)->getStatusCode());
     }
 
     #[Test]
@@ -106,7 +106,7 @@ class SafeguardsTest extends HotSeatTestCase
         $this->travel(60);
         $this->assertSame('closed', $this->seat($id)->status->value);
         // Inside 60 days: no new Hot Seat for the same member, from any host.
-        $this->assertSame(422, $this->post(1, '/api/hot-seats/start', ['guestId' => 3, 'panelIds' => [5, 6], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()])->getStatusCode());
+        $this->assertSame(422, $this->startRequest(3, [5, 6], 1)->getStatusCode());
     }
 
     #[Test]
@@ -142,6 +142,9 @@ class SafeguardsTest extends HotSeatTestCase
         $this->assertSame(200, $this->post(3, "/api/hot-seat-remarks/$b/hide")->getStatusCode());
         $this->assertNotContains('Guest hides this', $this->contents(7, $id));
         $this->assertContains('Guest hides this', $this->contents(10, $id));
+        // The guest of honor sees what they hid (to undo it), never what reports or staff hid.
+        $this->assertContains('Guest hides this', $this->contents(3, $id));
+        $this->assertNotContains('Crosses a line', $this->contents(3, $id));
     }
 
     #[Test]
@@ -161,6 +164,6 @@ class SafeguardsTest extends HotSeatTestCase
         // Members can't see it; staff can, but can't post either.
         $this->assertSame(404, $this->remark(7, $id, 'heckle', 'Killed')->getStatusCode());
         $this->assertSame(422, $this->remark(1, $id, 'heckle', 'Killed')->getStatusCode());
-        $this->assertSame(403, $this->post(1, '/api/hot-seats/start', ['guestId' => 10, 'panelIds' => [5, 6], 'lengthHours' => 24, 'startsAt' => Carbon::now()->addHours(2)->toIso8601String()])->getStatusCode());
+        $this->assertSame(403, $this->startRequest(10, [5, 6], 1)->getStatusCode());
     }
 }

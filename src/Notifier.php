@@ -8,7 +8,9 @@ use ErnestDefoe\HotSeat\Job\SendNotice;
 use Flarum\User\User;
 use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
+use ErnestDefoe\HotSeat\Access\Rules;
+use Flarum\Group\Group;
+use Flarum\Group\Permission;
 
 /** Puts notices on the queue. The guest of honor gets few on purpose: invited, live, closed, wall ask. */
 class Notifier
@@ -36,11 +38,12 @@ class Notifier
         return $ids;
     }
 
-    /** @return list<int> the staff to tell about a set waiting when there is no host left */
+    /** @return list<int> the staff to tell about a set waiting when there is no host left: administrators too */
     public function staff(): array
     {
-        return Ids::list(User::query()->whereHas('groups', fn (Builder $g) => $g->whereIn('groups.id', fn (QueryBuilder $p) => $p->select('group_id')
-            ->from('group_permission')->where('permission', 'ernestdefoe-hot-seat.moderate')))
-            ->limit(20)->pluck('id'));
+        $groups = [Group::ADMINISTRATOR_ID, ...Ids::list(Permission::query()->where('permission', 'ernestdefoe-hot-seat.moderate')->pluck('group_id'))];
+
+        return Ids::list(User::query()->whereHas('groups', fn (Builder $g) => $g->whereIn('groups.id', $groups))
+            ->orderBy('users.id')->limit(Rules::STAFF_NOTICE_MAX)->pluck('users.id'));
     }
 }

@@ -33,7 +33,8 @@ class ScopeRemarkVisibility
                 return;
             }
             $q->orWhere('hot_seat_remarks.user_id', $actor->id)
-                ->orWhere(fn (Builder $g) => $g->whereIn('hot_seat_remarks.status', [Remark::VISIBLE, Remark::HIDDEN])
+                ->orWhere(fn (Builder $g) => $g->where(fn (Builder $own) => $own->where('hot_seat_remarks.status', Remark::VISIBLE)
+                    ->orWhere(fn (Builder $hid) => $hid->where('hot_seat_remarks.status', Remark::HIDDEN)->where('hot_seat_remarks.hidden_reason', 'guest')))
                     ->whereIn('hot_seat_remarks.event_id', Seat::query()->where('guest_user_id', $actor->id)->select('id')))
                 ->orWhere(fn (Builder $h) => $h->whereIn('hot_seat_remarks.status', [Remark::HELD, Remark::HIDDEN, Remark::REJECTED])
                     ->whereIn('hot_seat_remarks.event_id', Seat::query()->where('host_user_id', $actor->id)

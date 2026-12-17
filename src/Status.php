@@ -20,10 +20,16 @@ enum Status: string
     case TappedOut = 'tapped_out';
     case Cancelled = 'cancelled';
 
-    /** Running: the guest of honor said yes and it has not ended. */
-    public function running(): bool
+    /** @return list<string> the guest of honor said yes and it has not ended */
+    public static function running(): array
     {
-        return in_array($this, [self::Panel, self::Live, self::LastWord], true);
+        return [self::Panel->value, self::Live->value, self::LastWord->value];
+    }
+
+    /** @return list<string> asked or running: what cool-downs and caps count */
+    public static function active(): array
+    {
+        return [self::Invited->value, ...self::running()];
     }
 
     /** Over for good: nothing can be posted, accepted or changed except the Ember Wall choice. */

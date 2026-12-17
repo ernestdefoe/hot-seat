@@ -26,12 +26,10 @@ class Controls
             throw new PermissionDeniedException();
         }
         $crew = $this->notifier->crew($seat);
-        $seat->status = Status::TappedOut;
-        $seat->ended_at = Carbon::now();
-        $seat->ended_by_user_id = $actor->id;
-        $seat->paused_at = null;
-        $seat->on_wall = false;
-        $seat->save();
+        // Conditional on the status it was read with: never undoes a close the scheduler just made.
+        if (! $seat->transition(Status::TappedOut, ['ended_at' => Carbon::now(), 'ended_by_user_id' => $actor->id, 'paused_at' => null, 'on_wall' => false])) {
+            throw new PermissionDeniedException();
+        }
         LogEntry::write($seat, $actor, 'tapped_out');
         $this->notifier->send($seat, 'ended', $seat->isGuest($actor) ? $crew : [...$crew, $seat->guest_user_id]);
 

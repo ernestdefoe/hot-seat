@@ -26,7 +26,6 @@ export default class InvitationForm extends Component<Attrs> {
 
   view() {
     const seat = this.attrs.seat;
-    const max = app.forum.attribute<{ nogoMax: number }>('hotSeatRules').nogoMax;
     const panel = (seat.panelists() || []).map((p) => p && p.user()).filter((user): user is User => !!user);
 
     return (
@@ -41,73 +40,89 @@ export default class InvitationForm extends Component<Attrs> {
         </p>
         <div className="HotSeatInvite-grid">
           <RulesBox />
-          <div className="HotSeatBox">
-            <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_heading')}</h3>
-            <p className="HotSeatBox-help">{app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_help')}</p>
-            <div className="HotSeatNogo">
-              {this.nogos.map((text, i) => (
-                <span className="HotSeatNogo-item">
-                  {text}
-                  <Button
-                    className="Button Button--icon Button--link"
-                    icon="fas fa-times"
-                    aria-label={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_remove', { topic: text }, true)}
-                    onclick={() => this.nogos.splice(i, 1)}
-                  />
-                </span>
-              ))}
-            </div>
-            {this.nogos.length < max ? (
-              <form className="HotSeatInvite-add" onsubmit={(e: SubmitEvent) => this.addNogo(e)}>
-                <input
-                  className="FormControl"
-                  maxlength={120}
-                  value={this.draft}
-                  aria-label={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_placeholder', {}, true)}
-                  placeholder={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_placeholder', {}, true)}
-                  oninput={(e: InputEvent) => (this.draft = (e.target as HTMLInputElement).value)}
-                />
-                <Button type="submit" className="Button" disabled={!this.draft.trim()}>
-                  {app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_add')}
-                </Button>
-              </form>
-            ) : null}
-          </div>
+          {this.nogoBox()}
         </div>
-        <div className="HotSeatBox">
-          <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.heckles_heading')}</h3>
-          {this.segment(
-            [
-              [true, app.translator.trans('ernestdefoe-hot-seat.forum.invite.heckles_on', {}, true)],
-              [false, app.translator.trans('ernestdefoe-hot-seat.forum.invite.heckles_off', {}, true)],
-            ],
-            this.heckles,
-            (v) => (this.heckles = v as boolean)
-          )}
-          <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.wall_heading')}</h3>
-          {this.segment(
-            [
-              ['yes', app.translator.trans('ernestdefoe-hot-seat.forum.wall_choice.yes', {}, true)],
-              ['ask', app.translator.trans('ernestdefoe-hot-seat.forum.wall_choice.ask', {}, true)],
-              ['no', app.translator.trans('ernestdefoe-hot-seat.forum.wall_choice.no', {}, true)],
-            ],
-            this.wall,
-            (v) => (this.wall = v as 'yes' | 'ask' | 'no')
-          )}
-          <label className="HotSeatCheck">
-            <input type="checkbox" checked={this.agree} onchange={(e: Event) => (this.agree = (e.target as HTMLInputElement).checked)} />
-            <span>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.agree')}</span>
-          </label>
-          <div className="HotSeatInvite-buttons">
-            <Button className="Button" disabled={this.busy} onclick={() => this.answer(false)}>
-              {app.translator.trans('ernestdefoe-hot-seat.forum.invite.decline')}
-            </Button>
-            <Button className="Button Button--primary" disabled={!this.agree || this.busy} onclick={() => this.answer(true)}>
-              {app.translator.trans('ernestdefoe-hot-seat.forum.invite.accept')}
-            </Button>
-          </div>
-        </div>
+        {this.choices()}
       </section>
+    );
+  }
+
+  nogoBox() {
+    const rules = app.forum.attribute<{ nogoMax: number; nogoLength: number }>('hotSeatRules');
+
+    return (
+      <div className="HotSeatBox">
+        <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_heading')}</h3>
+        <p className="HotSeatBox-help">{app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_help')}</p>
+        <div className="HotSeatNogo">
+          {this.nogos.map((text, i) => (
+            <span className="HotSeatNogo-item">
+              {text}
+              <Button
+                className="Button Button--icon Button--link"
+                icon="fas fa-times"
+                aria-label={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_remove', { topic: text }, true)}
+                onclick={() => this.nogos.splice(i, 1)}
+              />
+            </span>
+          ))}
+        </div>
+        {this.nogos.length < rules.nogoMax ? (
+          <form className="HotSeatInvite-add" onsubmit={(e: SubmitEvent) => this.addNogo(e)}>
+            <input
+              className="FormControl"
+              maxlength={rules.nogoLength}
+              value={this.draft}
+              aria-label={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_placeholder', {}, true)}
+              placeholder={app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_placeholder', {}, true)}
+              oninput={(e: InputEvent) => (this.draft = (e.target as HTMLInputElement).value)}
+            />
+            <Button type="submit" className="Button" disabled={!this.draft.trim()}>
+              {app.translator.trans('ernestdefoe-hot-seat.forum.invite.nogo_add')}
+            </Button>
+          </form>
+        ) : null}
+      </div>
+    );
+  }
+
+  choices() {
+    const t = (key: string) => app.translator.trans(key, {}, true);
+
+    return (
+      <div className="HotSeatBox">
+        <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.heckles_heading')}</h3>
+        {this.segment(
+          [
+            [true, t('ernestdefoe-hot-seat.forum.invite.heckles_on')],
+            [false, t('ernestdefoe-hot-seat.forum.invite.heckles_off')],
+          ],
+          this.heckles,
+          (v) => (this.heckles = v as boolean)
+        )}
+        <h3>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.wall_heading')}</h3>
+        {this.segment(
+          [
+            ['yes', t('ernestdefoe-hot-seat.forum.wall_choice.yes')],
+            ['ask', t('ernestdefoe-hot-seat.forum.wall_choice.ask')],
+            ['no', t('ernestdefoe-hot-seat.forum.wall_choice.no')],
+          ],
+          this.wall,
+          (v) => (this.wall = v as 'yes' | 'ask' | 'no')
+        )}
+        <label className="HotSeatCheck">
+          <input type="checkbox" checked={this.agree} onchange={(e: Event) => (this.agree = (e.target as HTMLInputElement).checked)} />
+          <span>{app.translator.trans('ernestdefoe-hot-seat.forum.invite.agree')}</span>
+        </label>
+        <div className="HotSeatInvite-buttons">
+          <Button className="Button" disabled={this.busy} onclick={() => this.answer(false)}>
+            {app.translator.trans('ernestdefoe-hot-seat.forum.invite.decline')}
+          </Button>
+          <Button className="Button Button--primary" disabled={!this.agree || this.busy} onclick={() => this.answer(true)}>
+            {app.translator.trans('ernestdefoe-hot-seat.forum.invite.accept')}
+          </Button>
+        </div>
+      </div>
     );
   }
 
