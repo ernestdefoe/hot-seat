@@ -1,9 +1,13 @@
 {
     "name": "ernestdefoe/hot-seat",
-    "description": "Hot-Seat for Flarum 2.",
+    "description": "Opt-in roast events for Flarum 2: a guest of honor, a panel, heckles and awards, with consent, tap out and moderation built in.",
     "keywords": [
         "flarum",
-        "flarum-extension"
+        "flarum-extension",
+        "roast",
+        "community",
+        "events",
+        "fun"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -48,11 +52,11 @@
     },
     "extra": {
         "flarum-extension": {
-            "title": "Hot-Seat",
+            "title": "Hot Seat",
             "category": "feature",
             "icon": {
-                "name": "fas fa-cube",
-                "backgroundColor": "#4d698e",
+                "name": "fas fa-fire",
+                "backgroundColor": "#c8371e",
                 "color": "#ffffff"
             },
             "optional-dependencies": []
