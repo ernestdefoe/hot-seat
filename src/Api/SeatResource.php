@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\HotSeat\Api;
 
+use ErnestDefoe\HotSeat\Access\Gate;
 use ErnestDefoe\HotSeat\Clock;
 use ErnestDefoe\HotSeat\Controls;
 use ErnestDefoe\HotSeat\Job\CatchUp;
 use ErnestDefoe\HotSeat\LogEntry;
 use ErnestDefoe\HotSeat\Seat;
 use ErnestDefoe\HotSeat\SeatWriter;
-use ErnestDefoe\HotSeat\Access\Gate;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;

@@ -18,7 +18,7 @@ class Controls
 
     /**
      * Ends it at once for everyone. No reason is asked, nothing counts against the guest of honor, no awards
-     * go out, and the crew hears only "This Hot Seat has ended."
+     * go out, and the crew hears only "This Hot Seat has ended.".
      */
     public function tapOut(User $actor, Seat $seat): Seat
     {
