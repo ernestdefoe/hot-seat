@@ -44,11 +44,13 @@ class SeatWriter
             throw new PermissionDeniedException();
         }
         $this->locks->hold('start');
+
         try {
             [$panel, $starts] = $this->check($host, $seat, $panelIds);
         } catch (\Throwable $e) {
             // A refusal frees the lock at once: the next host gets the real answer, not "busy".
             $this->locks->release('start');
+
             throw $e;
         }
 

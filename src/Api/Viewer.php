@@ -7,7 +7,6 @@ namespace ErnestDefoe\HotSeat\Api;
 use ErnestDefoe\HotSeat\Access\Eligibility;
 use ErnestDefoe\HotSeat\Access\Gate;
 use ErnestDefoe\HotSeat\Panelist;
-use ErnestDefoe\HotSeat\Remark;
 use ErnestDefoe\HotSeat\RemarkWriter;
 use ErnestDefoe\HotSeat\Seat;
 use ErnestDefoe\HotSeat\Status;

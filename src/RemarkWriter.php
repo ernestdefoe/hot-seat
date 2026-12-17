@@ -40,6 +40,7 @@ class RemarkWriter
         $seat->loadMissing('panelists');
         // Held until after(): one set each, the heckle cool-down and the last-word cap can't be raced.
         $this->locks->hold("post.$seat->id.$actor->id");
+
         try {
             $kind = $remark->kind;
             $remark->content = $this->clean($remark->content ?? null, $kind === Remark::HECKLE ? Rules::HECKLE_MAX : Rules::SET_MAX);
@@ -52,6 +53,7 @@ class RemarkWriter
         } catch (\Throwable $e) {
             // A refusal frees the lock at once, so a retry gets the real reason, not "busy".
             $this->locks->release("post.$seat->id.$actor->id");
+
             throw $e;
         }
         $remark->user_id = $actor->id;
