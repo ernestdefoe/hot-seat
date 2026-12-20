@@ -138,10 +138,10 @@ html:not(#x-hi) .HotSeatCard {
       font-size: 11px;
       line-height: 24px;
       border: 2px solid var(--body-bg);
-      margin-left: -6px;
+      margin-inline-start: -6px;
 
       &:first-child {
-        margin-left: 0;
+        margin-inline-start: 0;
       }
     }
   }
@@ -322,7 +322,7 @@ html:not(#x-hi) .HotSeatBanner {
 
 .HotSeatRules ul {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
   font-size: 14px;
 
   li {
@@ -384,7 +384,7 @@ html:not(#x-hi) .HotSeatBanner {
 
   b {
     color: var(--text-color);
-    margin-right: 4px;
+    margin-inline-end: 4px;
   }
 }
 
@@ -397,7 +397,8 @@ html:not(#x-hi) .HotSeatBanner {
   border: 1px solid var(--control-bg);
   border-radius: 99px;
   padding: 1px 10px;
-  margin: 3px 4px 0 0;
+  margin-block: 3px 0;
+  margin-inline: 0 4px;
   overflow-wrap: anywhere;
 
   .Button--icon {
@@ -598,7 +599,7 @@ html:not(#x-hi) .HotSeatBanner {
   }
 
   &-count {
-    margin-left: 6px;
+    margin-inline-start: 6px;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -645,7 +646,7 @@ html:not(#x-hi) .HotSeatBanner {
 
     ul {
       margin: 6px 0 0;
-      padding-left: 18px;
+      padding-inline-start: 18px;
     }
   }
 }
@@ -718,7 +719,8 @@ html:not(#x-hi) .HotSeatBanner {
     gap: 6px;
     border: 1px solid var(--control-bg);
     border-radius: 99px;
-    padding: 2px 4px 2px 2px;
+    padding-block: 2px;
+    padding-inline: 2px 4px;
     color: var(--text-color);
   }
 
@@ -750,7 +752,7 @@ html:not(#x-hi) .HotSeatBanner {
       border-radius: 6px;
       background: none;
       color: var(--text-color);
-      text-align: left;
+      text-align: start;
       cursor: pointer;
 
       &:hover,
@@ -818,4 +820,9 @@ html:not(#x-hi) .HotSeatBanner {
   .HotSeatSegment button {
     transition: none;
   }
+}
+
+// Right-to-left: the heat bar fills from the right, so its gradient runs that way and the hot end stays at the tip.
+.HotSeatHeat-track:dir(rtl) i {
+  background: linear-gradient(270deg, #f0a33a, @ember);
 }
