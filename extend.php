@@ -22,6 +22,7 @@ use ErnestDefoe\HotSeat\Content;
 use ErnestDefoe\HotSeat\HotSeatServiceProvider;
 use ErnestDefoe\HotSeat\Notification;
 use ErnestDefoe\HotSeat\Panelist;
+use ErnestDefoe\HotSeat\Pictures;
 use ErnestDefoe\HotSeat\Remark;
 use ErnestDefoe\HotSeat\Search;
 use ErnestDefoe\HotSeat\Seat;
@@ -98,4 +99,8 @@ return [
         ->default('ernestdefoe-hot-seat.kill_switch', false)
         ->default('ernestdefoe-hot-seat.rules_text', '')
         ->default('ernestdefoe-hot-seat.hold_words', ''),
+
+    (new Extend\Conditional())
+        // Members' pictures follow the Gravatar extension's settings.
+        ->whenExtensionEnabled('ianm-gravatar', fn () => [new Pictures()]),
 ];

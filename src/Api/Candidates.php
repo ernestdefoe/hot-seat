@@ -7,6 +7,7 @@ namespace ErnestDefoe\HotSeat\Api;
 use ErnestDefoe\HotSeat\Access\Cooldowns;
 use ErnestDefoe\HotSeat\Access\Eligibility;
 use ErnestDefoe\HotSeat\Ids;
+use ErnestDefoe\HotSeat\Pictures;
 use Flarum\User\User;
 
 /**
@@ -16,7 +17,7 @@ use Flarum\User\User;
  */
 class Candidates
 {
-    public function __construct(private readonly Eligibility $eligibility, private readonly Cooldowns $cooldowns)
+    public function __construct(private readonly Eligibility $eligibility, private readonly Cooldowns $cooldowns, private readonly Pictures $pictures)
     {
     }
 
@@ -47,7 +48,7 @@ class Candidates
             if (in_array($user->id, $busy, true) || $this->eligibility->refusalFor($user, $role, $allowed) !== null) {
                 continue;
             }
-            $out[] = ['id' => $user->id, 'username' => $user->username, 'displayName' => $user->display_name, 'avatarUrl' => $user->avatar_url];
+            $out[] = ['id' => $user->id, 'username' => $user->username, 'displayName' => $user->display_name, 'avatarUrl' => $this->pictures->of($user)];
         }
 
         return array_slice($out, 0, 8);

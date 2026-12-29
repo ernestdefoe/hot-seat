@@ -32,7 +32,8 @@
         "ernestdefoe/flarum-dev-kit": "^1.0",
         "flarum/phpstan": "^2.0",
         "flarum/testing": "^2.0",
-        "phpstan/phpstan-strict-rules": "^2.0"
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "ianm/gravatar": "^2.0"
     },
     "repositories": [
         {
@@ -60,7 +61,8 @@
                 "color": "#ffffff"
             },
             "optional-dependencies": [
-                "flarum/suspend"
+                "flarum/suspend",
+                "ianm/gravatar"
             ]
         }
     },
@@ -90,6 +92,7 @@
     "minimum-stability": "beta",
     "prefer-stable": true,
     "suggest": {
-        "flarum/suspend": "Members suspended recently can't take part in a Hot Seat."
+        "flarum/suspend": "Members suspended recently can't take part in a Hot Seat.",
+        "ianm/gravatar": "Picking a guest shows the same Gravatar pictures as the rest of the forum."
     }
 }
