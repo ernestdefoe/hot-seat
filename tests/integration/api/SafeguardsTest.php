@@ -7,6 +7,7 @@ namespace ErnestDefoe\HotSeat\Tests\integration\api;
 use Carbon\Carbon;
 use ErnestDefoe\HotSeat\Tests\integration\HotSeatTestCase;
 use Flarum\Api\Client;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Guest;
 use PHPUnit\Framework\Attributes\Test;
@@ -30,8 +31,9 @@ class SafeguardsTest extends HotSeatTestCase
         $this->assertSame(422, $again->getStatusCode());
         // A refused start frees its lock at once: the next valid start isn't told "busy".
         $this->assertSame(201, $this->startRequest(10, [4, 5], 2)->getStatusCode());
-        // (Tests load no extension locales: the key stands in for the sentence.)
-        $this->assertStringContainsString('ernestdefoe-hot-seat.api.unavailable', (string) $again->getBody());
+        // The forum's own sentence, whether or not flarum/testing loads this extension's texts.
+        $sentence = $this->app()->getContainer()->make(TranslatorInterface::class)->trans('ernestdefoe-hot-seat.api.unavailable', ['{name}' => 'mia']);
+        $this->assertSame($sentence, json_decode((string) $again->getBody(), true)['errors'][0]['detail']);
     }
 
     #[Test]
